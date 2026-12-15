@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}{{ spec.name }}{% endblock %}
+{% block breadcrumb %}{{ spec.name }}{% endblock %}
+{% block content %}
+  <div class="page-heading">
+    <div>
+      <p class="eyebrow">MASTER DATA</p>
+      <h1>{{ spec.name }}</h1>
+      <p class="muted">Manage the reference information used across SmartStock.</p>
+    </div>
+    {% if user.roles|selectattr("name", "equalto", "admin")|list %}
+      <a class="button button-primary" href="/{{ request.path.split('/')[1] }}/new"><span class="plus">+</span> Add {{ spec.singular|lower }}</a>
+    {% endif %}
+  </div>
+  {% if message %}<div class="alert alert-success">{{ message }}</div>{% endif %}
+  <section class="table-card">
+    <div class="table-toolbar">
+      <div><strong>{{ items|length }} records</strong><span class="toolbar-subtitle"> in {{ spec.name|lower }}</span></div>
+      <span class="table-hint">Catalog records</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr>{% for column in spec.columns %}<th>{{ column.label }}</th>{% endfor %}<th>Status</th>{% if user.roles|selectattr("name", "equalto", "admin")|list %}<th></th>{% endif %}</tr></thead>
+        <tbody>
+          {% for item in items %}
+            <tr>
+              {% for column in spec.columns %}
+                <td>{% set cell = item|attr(column.name) %}{% if cell %}{{ cell }}{% else %}<span class="empty-cell">—</span>{% endif %}</td>
+              {% endfor %}
+              <td><span class="status-pill {% if not item.active %}status-inactive{% endif %}"><span></span>{{ "Active" if item.active else "Inactive" }}</span></td>
+              {% if user.roles|selectattr("name", "equalto", "admin")|list %}
+                <td class="action-cell"><a class="text-action" href="/{{ request.path.split('/')[1] }}/{{ item.id }}/edit">Edit</a></td>
+              {% endif %}
+            </tr>
+          {% else %}
+            <tr><td class="empty-state" colspan="{{ spec.columns|length + (2 if user.roles|selectattr('name', 'equalto', 'admin')|list else 1) }}">
+              <span class="empty-icon">▦</span><strong>No {{ spec.name|lower }} yet</strong>
+              <span>Records you add will appear here.</span>
+              {% if user.roles|selectattr("name", "equalto", "admin")|list %}
+                <a class="text-action" href="/{{ request.path.split('/')[1] }}/new">Add your first {{ spec.singular|lower }} →</a>
+              {% endif %}
+            </td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+{% endblock %}

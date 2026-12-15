@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "smartstock"
+version = "0.1.0"
+description = "Pharmaceutical inventory and supply-chain management API"
+requires-python = ">=3.11"
+dependencies = [
+    "email-validator>=2.1",
+    "fastapi>=0.115",
+    "jinja2>=3.1",
+    "PyJWT>=2.8",
+    "pwdlib[argon2]>=0.2",
+    "python-multipart>=0.0.9",
+    "pydantic-settings>=2.5",
+    "sqlalchemy>=2.0",
+    "uvicorn[standard]>=0.30",
+]
+
+[project.optional-dependencies]
+dev = ["httpx>=0.27", "pytest>=8.0"]
+
+[tool.setuptools.packages.find]
+include = ["smartstock*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

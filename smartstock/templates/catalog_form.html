@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}{{ "Edit" if item else "Add" }} {{ spec.singular }}{% endblock %}
+{% block breadcrumb %}<a href="/{{ request.path.split('/')[1] }}">{{ spec.name }}</a> <span>/</span> {{ "Edit" if item else "New" }}{% endblock %}
+{% block content %}
+  <div class="form-heading">
+    <a class="back-link" href="/{{ request.path.split('/')[1] }}">← Back to {{ spec.name|lower }}</a>
+    <p class="eyebrow">MASTER DATA</p>
+    <h1>{{ "Edit" if item else "Add" }} {{ spec.singular|lower }}</h1>
+    <p class="muted">Enter the details below. Fields marked with * are required.</p>
+  </div>
+  <section class="form-card">
+    {% if errors %}
+      <div class="alert alert-error" role="alert">
+        <strong>Please check the form:</strong>
+        <ul>{% for error in errors %}<li>{{ error }}</li>{% endfor %}</ul>
+      </div>
+    {% endif %}
+    <form method="post" action="{{ request.url.path }}" class="catalog-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="form-grid">
+        {% for field in fields %}
+          <div class="form-field {% if field.input_type == 'checkbox' %}form-field-toggle{% endif %}">
+            {% if field.input_type == 'checkbox' %}
+              <label class="toggle-label">
+                <input type="hidden" name="{{ field.name }}" value="false">
+                <input type="checkbox" name="{{ field.name }}" value="true" {% if values.get(field.name) %}checked{% endif %}>
+                <span class="toggle-text"><strong>{{ field.label }}</strong><small>Mark this record as {{ field.label|lower }}.</small></span>
+              </label>
+            {% else %}
+              <label for="{{ field.name }}">{{ field.label }}{% if field.required %}<span class="required-mark"> *</span>{% endif %}</label>
+              <input id="{{ field.name }}" name="{{ field.name }}" type="{{ field.input_type }}" value="{{ values.get(field.name) or '' }}" {% if field.required %}required{% endif %} autocomplete="off">
+            {% endif %}
+          </div>
+        {% endfor %}
+      </div>
+      <div class="form-actions">
+        <a class="button button-secondary" href="/{{ request.path.split('/')[1] }}">Cancel</a>
+        <button class="button button-primary" type="submit">{{ "Save changes" if item else "Create " + spec.singular|lower }}</button>
+      </div>
+    </form>
+  </section>
+{% endblock %}

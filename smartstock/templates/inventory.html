@@ -1,0 +1,193 @@
+{% extends "base.html" %}
+{% block title %}Inventory{% endblock %}
+{% block breadcrumb %}Inventory{% endblock %}
+{% block content %}
+  <div class="page-heading inventory-heading">
+    <div>
+      <p class="eyebrow">BATCH-TRACKED STOCK</p>
+      <h1>Pharmaceutical inventory</h1>
+      <p class="muted">Track stock by batch, quality status, expiry date and warehouse.</p>
+    </div>
+    <a class="button button-secondary" href="/api/inventory/transactions" target="_blank" rel="noreferrer">Transaction API ↗</a>
+  </div>
+
+  {% if notice %}<div class="alert alert-success">{{ notice }}</div>{% endif %}
+  {% if errors %}
+    <div class="alert alert-error" role="alert">
+      <strong>Could not complete the inventory action:</strong>
+      <ul>{% for error in errors %}<li>{{ error }}</li>{% endfor %}</ul>
+    </div>
+  {% endif %}
+
+  <section class="inventory-metrics">
+    <article class="inventory-metric"><span class="inventory-metric-label">ON-HAND</span><strong>{{ metrics.on_hand }}</strong><small>Units in all listed locations</small></article>
+    <article class="inventory-metric"><span class="inventory-metric-label">AVAILABLE TO ISSUE</span><strong>{{ metrics.available }}</strong><small>Released, unexpired and not recalled</small></article>
+    <article class="inventory-metric"><span class="inventory-metric-label">TRACKED BATCHES</span><strong>{{ metrics.batches }}</strong><small>Distinct pharmaceutical lots</small></article>
+    <article class="inventory-metric inventory-warning"><span class="inventory-metric-label">EXPIRY WATCH</span><strong>{{ metrics.near_expiry }}</strong><small>Lots expiring within 90 days or expired</small></article>
+  </section>
+
+  {% if is_admin %}
+    <section class="inventory-section">
+      <div class="section-heading inventory-section-heading">
+        <div><p class="eyebrow">STOCK OPERATIONS</p><h2>Interactive workflows</h2></div>
+        <span class="role-badge">Admin access</span>
+      </div>
+      <div class="inventory-action-grid">
+        <details class="action-card" open>
+          <summary><span class="action-icon icon-green">＋</span><span><strong>Receive a batch</strong><small>New stock enters quarantine</small></span><span class="expand-icon">⌄</span></summary>
+          <form method="post" action="/inventory/receipts" class="compact-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <label>Product<select name="product_id" required>{% for product in products %}<option value="{{ product.id }}">{{ product.sku }} — {{ product.name }}</option>{% endfor %}</select></label>
+            <label>Warehouse<select name="warehouse_id" required>{% for warehouse in warehouses %}<option value="{{ warehouse.id }}">{{ warehouse.code }} — {{ warehouse.name }}</option>{% endfor %}</select></label>
+            <label>Batch number<input name="batch_number" maxlength="100" required></label>
+            <div class="compact-two">
+              <label>Manufactured<input name="manufacturing_date" type="date"></label>
+              <label>Expires<input name="expiry_date" type="date" required></label>
+            </div>
+            <label>Quantity<input name="quantity" type="number" min="0.001" step="0.001" required></label>
+            <p class="form-hint">A received lot is quarantined until quality review releases it.</p>
+            <button class="button button-primary" type="submit">Record receipt</button>
+          </form>
+        </details>
+
+        <details class="action-card">
+          <summary><span class="action-icon icon-blue">⇢</span><span><strong>Reserve with FEFO</strong><small>Earliest eligible expiry is selected first</small></span><span class="expand-icon">⌄</span></summary>
+          <form method="post" action="/inventory/reservations" class="compact-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <label>Product<select name="product_id" required>{% for product in products %}<option value="{{ product.id }}">{{ product.sku }} — {{ product.name }}</option>{% endfor %}</select></label>
+            <label>Warehouse<select name="warehouse_id" required>{% for warehouse in warehouses %}<option value="{{ warehouse.id }}">{{ warehouse.code }} — {{ warehouse.name }}</option>{% endfor %}</select></label>
+            <div class="compact-two">
+              <label>Quantity<input name="quantity" type="number" min="0.001" step="0.001" required></label>
+              <label>Order reference<input name="reference" maxlength="120" required></label>
+            </div>
+            <p class="form-hint">Quarantined, recalled and expired lots cannot be reserved.</p>
+            <button class="button button-primary" type="submit">Allocate stock</button>
+          </form>
+        </details>
+
+        <details class="action-card">
+          <summary><span class="action-icon icon-violet">↔</span><span><strong>Transfer stock</strong><small>Dispatch now; receive at destination separately</small></span><span class="expand-icon">⌄</span></summary>
+          <form method="post" action="/inventory/transfers" class="compact-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <label>Source batch and warehouse<select name="source_stock_key" required>{% for row in balances if row.available > 0 %}<option value="{{ row.batch.id }}|{{ row.warehouse.id }}">{{ row.product.sku }} · {{ row.batch.batch_number }} · {{ row.warehouse.name }} ({{ row.available }})</option>{% endfor %}</select></label>
+            <label>Destination warehouse<select name="destination_warehouse_id" required>{% for warehouse in warehouses %}<option value="{{ warehouse.id }}">{{ warehouse.name }}</option>{% endfor %}</select></label>
+            <div class="compact-two">
+              <label>Quantity<input name="quantity" type="number" min="0.001" step="0.001" required></label>
+              <label>Transfer reference<input name="reference" maxlength="120" required></label>
+            </div>
+            <p class="form-hint">Only released, unexpired and unreserved stock can be dispatched.</p>
+            <button class="button button-primary" type="submit">Dispatch transfer</button>
+          </form>
+        </details>
+
+        <details class="action-card">
+          <summary><span class="action-icon icon-orange">±</span><span><strong>Adjust a balance</strong><small>Requires a reason; reserved stock is protected</small></span><span class="expand-icon">⌄</span></summary>
+          <form method="post" action="/inventory/adjustments" class="compact-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <label>Batch and warehouse<select name="stock_key" required>{% for row in balances %}<option value="{{ row.batch.id }}|{{ row.warehouse.id }}">{{ row.product.sku }} · {{ row.batch.batch_number }} · {{ row.warehouse.name }}</option>{% endfor %}</select></label>
+            <label>Quantity change<input name="quantity_delta" type="number" step="0.001" required></label>
+            <label>Reason<input name="reason" minlength="3" maxlength="500" required></label>
+            <p class="form-hint">Use a positive number to add or a negative number to reduce stock.</p>
+            <button class="button button-primary" type="submit">Record adjustment</button>
+          </form>
+        </details>
+      </div>
+    </section>
+  {% endif %}
+
+  <section class="inventory-section">
+    <div class="section-heading inventory-section-heading">
+      <div><p class="eyebrow">LIVE BALANCES</p><h2>Stock by batch and location</h2></div>
+      <span class="table-hint">{{ balances|length }} batch-location balances</span>
+    </div>
+    <div class="table-card">
+      <div class="table-wrap">
+        <table class="inventory-table">
+          <thead><tr><th>Product / SKU</th><th>Batch</th><th>Warehouse</th><th>Expiry</th><th>On hand</th><th>Reserved</th><th>Available</th><th>Quality</th>{% if is_admin %}<th>Action</th>{% endif %}</tr></thead>
+          <tbody>
+            {% for row in balances %}
+              <tr>
+                <td><strong>{{ row.product.name }}</strong><small class="table-subtext">{{ row.product.sku }}</small></td>
+                <td class="mono">{{ row.batch.batch_number }}</td>
+                <td>{{ row.warehouse.name }}</td>
+                <td class="{% if row.batch.expiry_date <= today %}expiry-overdue{% endif %}">{{ row.batch.expiry_date.strftime("%d %b %Y") }}</td>
+                <td>{{ row.balance.on_hand_quantity }}</td>
+                <td>{{ row.balance.reserved_quantity }}</td>
+                <td><strong>{{ row.available }}</strong></td>
+                <td>
+                  {% if row.batch.recalled %}<span class="quality-pill quality-recalled">Recalled</span>
+                  {% elif row.batch.quality_status == "quarantined" %}<span class="quality-pill quality-hold">Quarantine</span>
+                  {% elif row.batch.expiry_date <= today %}<span class="quality-pill quality-recalled">Expired</span>
+                  {% else %}<span class="quality-pill quality-released">Released</span>{% endif %}
+                </td>
+                {% if is_admin %}
+                  <td>
+                    <form method="post" action="/inventory/batches/{{ row.batch.id }}/status" class="inline-action">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                      <select name="action" aria-label="Quality action for {{ row.batch.batch_number }}">
+                        <option value="release">Release</option><option value="quarantine">Quarantine</option><option value="recall">Recall</option>
+                      </select>
+                      <input name="reason" placeholder="Reason" minlength="3" maxlength="500" required aria-label="Action reason">
+                      <button class="text-action" type="submit">Apply</button>
+                    </form>
+                  </td>
+                {% endif %}
+              </tr>
+            {% else %}
+              <tr><td class="empty-state" colspan="{{ 9 if is_admin else 8 }}"><span class="empty-icon">◷</span><strong>No batch stock recorded</strong><span>Set up a product and warehouse, then record an opening batch receipt.</span></td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="inventory-lower-grid">
+    <div class="inventory-section">
+      <div class="section-heading inventory-section-heading"><div><p class="eyebrow">ORDER ALLOCATION</p><h2>Reservations</h2></div></div>
+      <div class="table-card">
+        <div class="table-wrap">
+          <table><thead><tr><th>Reference</th><th>Quantity</th><th>FEFO batches</th><th>Status</th>{% if is_admin %}<th></th>{% endif %}</tr></thead>
+          <tbody>
+            {% for row in reservations %}
+              {% set reservation = row.reservation %}
+              <tr>
+                <td class="mono">{{ reservation.reference }}</td><td>{{ reservation.quantity }}</td>
+                <td>{% for item, batch in row.allocations %}<span class="allocation-chip">{{ batch.batch_number }} · {{ item.quantity }}</span>{% else %}<span class="empty-cell">No allocations</span>{% endfor %}</td>
+                <td><span class="reservation-state state-{{ reservation.status }}">{{ reservation.status }}</span></td>
+                {% if is_admin %}<td>{% if reservation.status == "reserved" %}
+                  <div class="reservation-buttons">
+                    <form method="post" action="/inventory/reservations/{{ reservation.id }}/issue"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="text-action" type="submit">Issue</button></form>
+                    <form method="post" action="/inventory/reservations/{{ reservation.id }}/release"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="text-action action-muted" type="submit">Release</button></form>
+                  </div>
+                {% endif %}</td>{% endif %}
+              </tr>
+            {% else %}
+              <tr><td class="empty-state" colspan="{{ 5 if is_admin else 4 }}"><strong>No reservations</strong><span>Create an allocation to see FEFO-selected lots here.</span></td></tr>
+            {% endfor %}
+          </tbody></table>
+        </div>
+      </div>
+    </div>
+    <div class="inventory-section">
+      <div class="section-heading inventory-section-heading"><div><p class="eyebrow">IN TRANSIT</p><h2>Warehouse transfers</h2></div></div>
+      <div class="table-card">
+        <div class="table-wrap">
+          <table><thead><tr><th>Reference</th><th>Route</th><th>Status</th>{% if is_admin %}<th></th>{% endif %}</tr></thead>
+          <tbody>
+            {% for transfer in transfers %}
+              <tr>
+                <td class="mono">{{ transfer.reference }}</td>
+                <td>{{ warehouse_names.get(transfer.source_warehouse_id, "—") }} → {{ warehouse_names.get(transfer.destination_warehouse_id, "—") }}</td>
+                <td><span class="reservation-state state-reserved">In transit</span></td>
+                {% if is_admin %}<td><form method="post" action="/inventory/transfers/{{ transfer.id }}/receive"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="text-action" type="submit">Confirm receipt</button></form></td>{% endif %}
+              </tr>
+            {% else %}
+              <tr><td class="empty-state" colspan="{{ 4 if is_admin else 3 }}"><strong>No transfers in transit</strong><span>Dispatched transfers appear here until their receipt is confirmed.</span></td></tr>
+            {% endfor %}
+          </tbody></table>
+        </div>
+      </div>
+    </div>
+  </section>
+{% endblock %}

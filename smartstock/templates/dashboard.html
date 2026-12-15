@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Overview{% endblock %}
+{% block breadcrumb %}Overview{% endblock %}
+{% block content %}
+  <section class="welcome-row">
+    <div>
+      <p class="eyebrow">OPERATIONS OVERVIEW</p>
+      <h1>Good to see you</h1>
+      <p class="muted">A clear view of your product catalog and supply network.</p>
+    </div>
+    <div class="date-chip"><span class="date-icon">◷</span> Live workspace</div>
+  </section>
+
+  <section class="metric-grid" aria-label="Catalog summary">
+    <article class="metric-card">
+      <div class="metric-top"><span class="metric-icon icon-blue">▦</span><span class="metric-caption">PRODUCT CATALOG</span></div>
+      <div class="metric-value">{{ metrics.products }}</div>
+      <div class="metric-note">{{ metrics.active_products }} active products</div>
+      <a class="metric-link" href="/products">View products <span>→</span></a>
+    </article>
+    <article class="metric-card">
+      <div class="metric-top"><span class="metric-icon icon-green">⇄</span><span class="metric-caption">SUPPLY NETWORK</span></div>
+      <div class="metric-value">{{ metrics.suppliers }}</div>
+      <div class="metric-note">Registered suppliers</div>
+      <a class="metric-link" href="/suppliers">View suppliers <span>→</span></a>
+    </article>
+    <article class="metric-card">
+      <div class="metric-top"><span class="metric-icon icon-violet">▤</span><span class="metric-caption">STORAGE LOCATIONS</span></div>
+      <div class="metric-value">{{ metrics.warehouses }}</div>
+      <div class="metric-note">Warehouses and distribution centers</div>
+      <a class="metric-link" href="/warehouses">View warehouses <span>→</span></a>
+    </article>
+    <article class="metric-card">
+      <div class="metric-top"><span class="metric-icon icon-green">◷</span><span class="metric-caption">AVAILABLE INVENTORY</span></div>
+      <div class="metric-value">{{ metrics.available_units }}</div>
+      <div class="metric-note">{{ metrics.near_expiry }} batch(es) on expiry watch</div>
+      <a class="metric-link" href="/inventory">Open inventory <span>→</span></a>
+    </article>
+  </section>
+
+  <section class="section-heading">
+    <div><p class="eyebrow">GET STARTED</p><h2>Manage your foundation</h2></div>
+    {% if user.roles|selectattr("name", "equalto", "admin")|list %}
+      <span class="role-badge">Admin access</span>
+    {% else %}
+      <span class="role-badge role-viewer">Read-only access</span>
+    {% endif %}
+  </section>
+  <section class="quick-grid">
+    <a class="quick-card" href="/products">
+      <span class="quick-icon icon-blue">▦</span><span class="quick-title">Products</span>
+      <span class="quick-description">Maintain medicine details, strength, units and registration information.</span>
+      <span class="quick-arrow">Explore catalog →</span>
+    </a>
+    <a class="quick-card" href="/suppliers">
+      <span class="quick-icon icon-green">⇄</span><span class="quick-title">Suppliers</span>
+      <span class="quick-description">Keep supplier contacts and pharmaceutical license details together.</span>
+      <span class="quick-arrow">Explore suppliers →</span>
+    </a>
+    <a class="quick-card" href="/warehouses">
+      <span class="quick-icon icon-violet">▤</span><span class="quick-title">Warehouses</span>
+      <span class="quick-description">Set up branches and facilities before tracking stock between them.</span>
+      <span class="quick-arrow">Explore warehouses →</span>
+    </a>
+  </section>
+  <div class="notice"><span class="notice-icon">i</span><span><strong>Foundation milestone</strong> — Inventory, batch tracking, FEFO allocation and procurement will be added in later phases.</span></div>
+{% endblock %}
