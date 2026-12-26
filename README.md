@@ -6,8 +6,8 @@ product/supplier/warehouse catalogs, and core batch-level inventory operations.
 The wider procurement, quality, store, distribution, logistics, finance, and
 governance requirements are being added in stages; this is not yet a complete
 production pharmaceutical system.
-
-## Requirements
+  
+### Requirements
 
 - Python 3.11+
 - SQLite for local development (configurable for other SQLAlchemy databases)
