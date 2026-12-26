@@ -100,7 +100,7 @@ def _balance_read(
         warehouse_name=warehouse.name,
         on_hand_quantity=balance.on_hand_quantity,
         reserved_quantity=balance.reserved_quantity,
-        available_quantity=physical_available if eligible else Decimal("0"),
+        available_quantity=physical_available if eligible else Decimal(0),
         expiry_date=batch.expiry_date,
         quality_status=batch.quality_status,
         recalled=batch.recalled,

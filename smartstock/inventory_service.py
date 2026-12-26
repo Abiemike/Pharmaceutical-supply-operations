@@ -1,4 +1,4 @@
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from decimal import Decimal
 
 from fastapi import HTTPException
@@ -54,7 +54,7 @@ def _transaction(
     warehouse_id: int,
     user_id: int,
     transaction_type: str,
-    quantity_delta: Decimal = Decimal("0"),
+    quantity_delta: Decimal = Decimal(0),
     reference: str | None = None,
     reason: str | None = None,
 ) -> InventoryTransaction:
@@ -99,7 +99,7 @@ def receive_batch(db: Session, user: User, payload: BatchReceive) -> Pharmaceuti
             batch_id=batch.id,
             warehouse_id=payload.warehouse_id,
             on_hand_quantity=payload.quantity,
-            reserved_quantity=Decimal("0"),
+            reserved_quantity=Decimal(0),
         )
     )
     db.add(
@@ -562,8 +562,8 @@ def receive_transfer(db: Session, user: User, transfer_id: int) -> StockTransfer
             balance = InventoryBalance(
                 batch_id=item.batch_id,
                 warehouse_id=transfer.destination_warehouse_id,
-                on_hand_quantity=Decimal("0"),
-                reserved_quantity=Decimal("0"),
+                on_hand_quantity=Decimal(0),
+                reserved_quantity=Decimal(0),
             )
             db.add(balance)
             db.flush()
@@ -583,7 +583,7 @@ def receive_transfer(db: Session, user: User, transfer_id: int) -> StockTransfer
             )
         )
     transfer.status = "received"
-    transfer.received_at = datetime.now(timezone.utc)
+    transfer.received_at = datetime.now(UTC)
     _commit(db)
     db.refresh(transfer)
     return transfer

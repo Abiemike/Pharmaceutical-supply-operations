@@ -1,4 +1,4 @@
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from decimal import Decimal
 
 from sqlalchemy import (
@@ -17,7 +17,6 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from smartstock.database import Base
 
-
 user_roles = Table(
     "user_roles",
     Base.metadata,
@@ -27,7 +26,7 @@ user_roles = Table(
 
 
 def utc_now() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 class Role(Base):
@@ -121,8 +120,8 @@ class InventoryBalance(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     batch_id: Mapped[int] = mapped_column(ForeignKey("pharmaceutical_batches.id"), index=True)
     warehouse_id: Mapped[int] = mapped_column(ForeignKey("warehouses.id"), index=True)
-    on_hand_quantity: Mapped[Decimal] = mapped_column(Numeric(18, 3), default=Decimal("0"))
-    reserved_quantity: Mapped[Decimal] = mapped_column(Numeric(18, 3), default=Decimal("0"))
+    on_hand_quantity: Mapped[Decimal] = mapped_column(Numeric(18, 3), default=Decimal(0))
+    reserved_quantity: Mapped[Decimal] = mapped_column(Numeric(18, 3), default=Decimal(0))
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         default=utc_now,
@@ -138,7 +137,7 @@ class InventoryTransaction(Base):
     warehouse_id: Mapped[int] = mapped_column(ForeignKey("warehouses.id"), index=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
     transaction_type: Mapped[str] = mapped_column(String(30), index=True)
-    quantity_delta: Mapped[Decimal] = mapped_column(Numeric(18, 3), default=Decimal("0"))
+    quantity_delta: Mapped[Decimal] = mapped_column(Numeric(18, 3), default=Decimal(0))
     reference: Mapped[str | None] = mapped_column(String(120), nullable=True)
     reason: Mapped[str | None] = mapped_column(String(500), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, index=True)

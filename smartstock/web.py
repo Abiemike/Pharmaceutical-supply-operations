@@ -31,7 +31,6 @@ from smartstock.inventory_service import (
 )
 from smartstock.models import (
     InventoryBalance,
-    InventoryTransaction,
     PharmaceuticalBatch,
     Product,
     StockReservation,
@@ -278,15 +277,15 @@ def _render_inventory(
     balances: list[dict[str, object]] = []
     today = date.today()
     near_expiry: set[int] = set()
-    available_total = Decimal("0")
-    on_hand_total = Decimal("0")
+    available_total = Decimal(0)
+    on_hand_total = Decimal(0)
     for balance, batch, product, warehouse in rows:
         eligible = (
             batch.quality_status == "released"
             and not batch.recalled
             and batch.expiry_date > today
         )
-        available = balance.on_hand_quantity - balance.reserved_quantity if eligible else Decimal("0")
+        available = balance.on_hand_quantity - balance.reserved_quantity if eligible else Decimal(0)
         on_hand_total += balance.on_hand_quantity
         available_total += available
         if batch.expiry_date <= today + timedelta(days=90) and balance.on_hand_quantity > 0:
@@ -480,7 +479,7 @@ def dashboard(request: Request, db: DbSession, user: Annotated[User, Depends(get
                 PharmaceuticalBatch.expiry_date > today,
             )
         )
-        or Decimal("0"),
+        or Decimal(0),
         "near_expiry": db.scalar(
             select(func.count(func.distinct(PharmaceuticalBatch.id)))
             .join(InventoryBalance, InventoryBalance.batch_id == PharmaceuticalBatch.id)
