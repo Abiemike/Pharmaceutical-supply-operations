@@ -71,3 +71,24 @@ rate limiting, backup/recovery procedures, monitoring, and jurisdiction-specific
 regulatory controls. Inventory movements should be implemented as immutable,
 transactional records with batch eligibility and FEFO rules; do not model stock
 as an editable quantity alone.
+## CI/CD Pipeline
+
+This project uses GitHub Actions for Continuous Integration.
+
+### Automated Checks
+
+The CI pipeline automatically performs:
+
+- Python environment setup
+- Dependency installation
+- Code quality checks using Ruff
+- Automated testing using pytest
+
+### Branch Protection
+
+The main branch is protected using GitHub branch rules.
+
+Changes are developed in feature branches and
+submitted through pull requests.
+
+All required CI checks must pass before merging.
